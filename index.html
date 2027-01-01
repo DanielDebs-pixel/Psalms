@@ -49,6 +49,8 @@ function load(){ try{ const s = localStorage.getItem(KEY); if(s) return JSON.par
 let S = load();
 function save(){ memory = S; try{ localStorage.setItem(KEY, JSON.stringify(S)); return true; }catch(e){ alert('تعذّر الحفظ على هذا الجهاز'); return false; } }
 if (SEED.version > S.base.version) S.base = SEED;
+// One-time PIN reset (forgotten PIN). Added psalms are kept.
+if (!S.pinReset1) { S.pin = null; S.pinReset1 = true; save(); }
 function all(){
   const m = new Map(S.base.prayers.map(p=>[p.id,p]));
   for (const [id,p] of Object.entries(S.edits)) m.set(id,p);
@@ -99,7 +101,7 @@ function render(){
   } else if (page === 'admin') { title('الإدارة'); admin ? adminPage(main) : loginPage(main); }
   else if (page === 'edit') { if(!admin) return go('admin'); editPage(main, all().find(p=>p.id===arg), title); }
   else {
-    title('☦ كتاب المزامير الشريف');
+    title('☦ الصلوات اليومية الأرثوذكسيّة');
     const used = new Set(all().map(p=>p.cat));
     const nums = el('div',{className:'nums'});
     for (let n=1; n<=COUNT; n++) nums.append(btn(String(n), ()=>go('c/'+n), used.has(String(n)) ? 'num full' : 'num'));
@@ -111,6 +113,7 @@ function render(){
 function loginPage(main){
   const pin = el('input',{type:'password',inputMode:'numeric',placeholder:S.pin?'الرمز السرّي':'اختر رمزاً سرّياً (٤ خانات على الأقل)'});
   const enter = () => {
+    pin.value = digits(pin.value);
     if (!S.pin) { if (pin.value.length<4) return alert('الرمز قصير'); S.pin = pin.value; save(); }
     else if (pin.value !== S.pin) return alert('رمز غير صحيح');
     admin = true; render();
@@ -125,6 +128,7 @@ function pinForm(){
   const field = ph => el('input',{type:'password',inputMode:'numeric',placeholder:ph});
   const old = field('الرمز الحالي'), a = field('الرمز الجديد (٤ خانات على الأقل)'), b = field('أعد كتابة الرمز الجديد');
   const box = el('div',{hidden:true}, old, a, b, btn('حفظ الرمز', ()=>{
+    for (const f of [old,a,b]) f.value = digits(f.value);
     if (old.value !== S.pin) return alert('الرمز الحالي غير صحيح');
     if (a.value.length < 4) return alert('الرمز قصير');
     if (a.value !== b.value) return alert('الرمزان غير متطابقين');
@@ -205,3 +209,5 @@ fetch('prayers.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
 }).catch(()=>{});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+</body>
+</html>
