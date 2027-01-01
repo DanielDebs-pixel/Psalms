@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ردود وهرطقات</title>
+<title>كتاب المزامير الشريف</title>
 <meta name="theme-color" content="#5a1a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ردود وهرطقات">
+<meta name="apple-mobile-web-app-title" content="كتاب المزامير الشريف">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -32,6 +32,9 @@ input,textarea{width:100%;font:inherit;background:var(--card);color:inherit;bord
 .row .item{flex:1}
 #bye{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
 #bye[hidden]{display:none}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-top:10px}
+.num{min-height:56px;background:var(--card);color:var(--red);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:10px;font:inherit;font-size:19px;font-weight:bold;padding:0}
+.num.full{background:#7a1f2b;color:#fff;border-color:#7a1f2b;border-top-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -58,6 +61,23 @@ function el(tag, props={}, ...kids){ const e = Object.assign(document.createElem
 const btn = (text, fn, cls='btn') => el('button',{className:cls,type:'button',onclick:fn},text);
 let admin = false;
 const go = h => { location.hash = h; };
+const COUNT = 150;
+const isNum = c => /^[1-9]\d*$/.test(c) && +c <= COUNT;
+// Arabic-Indic digits typed in the section field count as normal digits.
+const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const catName = c => isNum(c) ? 'صفحة ' + c : c;
+function sizeTools(){
+  const size = d => { S.size = Math.min(36, Math.max(16, S.size+d)); save(); document.documentElement.style.setProperty('--size', S.size+'px'); };
+  $('tools').append(btn('أ+', ()=>size(2), ''), ' ', btn('أ−', ()=>size(-2), ''));
+}
+function numberPage(main, n){
+  sizeTools();
+  const list = all().filter(p=>p.cat===String(n));
+  if (!list.length) main.append(el('p',{},'لا توجد صلوات في هذه الصفحة بعد.'));
+  list.forEach(p=>main.append(el('h2',{},p.title), el('div',{className:'body'},p.body)));
+  const nav = (text, m) => { const b = btn(text, ()=>go('c/'+m), 'btn alt'); b.disabled = m<1 || m>COUNT; if (b.disabled) b.style.opacity = .35; return b; };
+  main.append(el('div',{className:'row'}, nav('السابق', n-1), nav('التالي', n+1)));
+}
 const item = p => btn(p.title, ()=>go('p/'+encodeURIComponent(p.id)), 'item');
 
 function render(){
@@ -68,12 +88,13 @@ function render(){
   $('back').style.visibility = page ? 'visible' : 'hidden';
   const title = t => $('title').textContent = t;
   if (page === 'c') {
-    title(arg); main.append(...all().filter(p=>p.cat===arg).map(item));
+    title(catName(arg));
+    if (isNum(arg)) numberPage(main, +arg);
+    else main.append(...all().filter(p=>p.cat===arg).map(item));
   } else if (page === 'p') {
     const p = all().find(x=>x.id===arg); if(!p) return go('');
     title(p.title);
-    const size = d => { S.size = Math.min(36, Math.max(16, S.size+d)); save(); document.documentElement.style.setProperty('--size', S.size+'px'); };
-    $('tools').append(btn('أ+', ()=>size(2), ''), ' ', btn('أ−', ()=>size(-2), ''));
+    sizeTools();
     main.append(el('div',{className:'body'},p.body));
   } else if (page === 'admin') { title('الإدارة'); admin ? adminPage(main) : loginPage(main); }
   else if (page === 'edit') { if(!admin) return go('admin'); editPage(main, all().find(p=>p.id===arg), title); }
@@ -85,8 +106,12 @@ function render(){
     const show = () => {
       const q = plain(search.value.trim()); out.replaceChildren();
       if (q) { const hits = all().filter(p=>plain(p.title+' '+p.body).includes(q)); out.append(...(hits.length?hits.map(item):[el('p',{},'لا توجد نتائج')])); return; }
+      const used = new Set(all().map(p=>p.cat));
+      const nums = el('div',{className:'nums'});
+      for (let n=1; n<=COUNT; n++) nums.append(btn(String(n), ()=>go('c/'+n), used.has(String(n)) ? 'num full' : 'num'));
+      out.append(nums, el('h2',{},'الأقسام'));
       const g = el('div',{className:'grid'});
-      cats().forEach(c=>g.append(el('button',{className:'item tile',onclick:()=>go('c/'+encodeURIComponent(c))}, el('b',{},c), el('small',{},'عدد الصلوات: '+all().filter(p=>p.cat===c).length))));
+      cats().filter(c=>!isNum(c)).forEach(c=>g.append(el('button',{className:'item tile',onclick:()=>go('c/'+encodeURIComponent(c))}, el('b',{},c), el('small',{},'عدد الصلوات: '+all().filter(p=>p.cat===c).length))));
       out.append(g);
     };
     search.oninput = show; show();
@@ -136,8 +161,8 @@ function adminPage(main){
     btn('استيراد ملف', ()=>file.click(), 'btn alt'), file,
     el('p',{}, el('small',{},'ما تضيفه يُحفظ على هذا الهاتف. لإيصاله إلى الجميع: صدّر الملف وارفعه إلى موقع التطبيق مكان القديم.')),
     pinForm());
-  cats().forEach(c=>{
-    main.append(el('h2',{},c));
+  cats().sort((a,b)=>isNum(a)&&isNum(b) ? a-b : 0).forEach(c=>{
+    main.append(el('h2',{},catName(c)));
     all().filter(p=>p.cat===c).forEach(p=>main.append(el('div',{className:'row'},
       btn(p.title, ()=>go('edit/'+encodeURIComponent(p.id)), 'item'),
       btn('حذف', ()=>{ if(confirm('حذف «'+p.title+'»؟')){ S.deleted.push(p.id); delete S.edits[p.id]; save(); render(); } }, 'btn alt'))));
@@ -147,14 +172,14 @@ function adminPage(main){
 function editPage(main, p, title){
   title(p ? 'تعديل صلاة' : 'صلاة جديدة');
   const t = el('input',{placeholder:'عنوان الصلاة',value:p?p.title:''});
-  const c = el('input',{placeholder:'القسم (مثلاً: صلوات الصباح)',value:p?p.cat:''});
+  const c = el('input',{placeholder:'رقم الصفحة (1–150) أو اسم القسم',value:p?p.cat:''});
   c.setAttribute('list','cl');
   const list = el('datalist',{id:'cl'}, ...cats().map(x=>el('option',{value:x})));
   const b = el('textarea',{rows:12,placeholder:'نص الصلاة',value:p?p.body:''});
   main.append(t, c, list, b, btn('حفظ', ()=>{
     if(![t,c,b].every(x=>x.value.trim())) return alert('املأ كل الحقول');
     const id = p ? p.id : 'u'+Date.now().toString(36);
-    S.edits[id] = {id, title:t.value.trim(), cat:c.value.trim(), body:b.value.trim()};
+    S.edits[id] = {id, title:t.value.trim(), cat:digits(c.value.trim()), body:b.value.trim()};
     if (save()) go('admin');
   }));
 }
