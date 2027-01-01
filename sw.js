@@ -1,4 +1,4 @@
-const C='salawat-1';
+const C='Psalms-1';
 const FILES=['./','index.html','prayers.json','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
