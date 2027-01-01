@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ردود وهرطقات</title>
+<title>كتاب المزامير الشريف</title>
 <meta name="theme-color" content="#5a1a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ردود وهرطقات">
+<meta name="apple-mobile-web-app-title" content="كتاب المزامير الشريف">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -99,7 +99,7 @@ function render(){
   } else if (page === 'admin') { title('الإدارة'); admin ? adminPage(main) : loginPage(main); }
   else if (page === 'edit') { if(!admin) return go('admin'); editPage(main, all().find(p=>p.id===arg), title); }
   else {
-    title('☦ الصلوات اليومية الأرثوذكسيّة');
+    title('☦ كتاب المزامير الشريف');
     const used = new Set(all().map(p=>p.cat));
     const nums = el('div',{className:'nums'});
     for (let n=1; n<=COUNT; n++) nums.append(btn(String(n), ()=>go('c/'+n), used.has(String(n)) ? 'num full' : 'num'));
