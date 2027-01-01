@@ -99,7 +99,7 @@ function render(){
   } else if (page === 'admin') { title('الإدارة'); admin ? adminPage(main) : loginPage(main); }
   else if (page === 'edit') { if(!admin) return go('admin'); editPage(main, all().find(p=>p.id===arg), title); }
   else {
-    title('☦ الصلوات اليومية الأرثوذكسيّة');
+    title('☦ كتاب المزامير الشريف');
     const search = el('input',{type:'search',placeholder:'ابحث عن صلاة…'});
     const out = el('div');
     const plain = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
