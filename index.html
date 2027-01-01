@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>كتاب المزامير الشريف</title>
+<title>ردود وهرطقات</title>
 <meta name="theme-color" content="#5a1a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="كتاب المزامير الشريف">
+<meta name="apple-mobile-web-app-title" content="ردود وهرطقات">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -53,7 +53,7 @@ function all(){
   const m = new Map(S.base.prayers.map(p=>[p.id,p]));
   for (const [id,p] of Object.entries(S.edits)) m.set(id,p);
   S.deleted.forEach(id=>m.delete(id));
-  return [...m.values()];
+  return [...m.values()].filter(p=>isNum(p.cat));
 }
 const cats = () => [...new Set(all().map(p=>p.cat))];
 const $ = id => document.getElementById(id);
@@ -65,7 +65,7 @@ const COUNT = 150;
 const isNum = c => /^[1-9]\d*$/.test(c) && +c <= COUNT;
 // Arabic-Indic digits typed in the section field count as normal digits.
 const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-const catName = c => isNum(c) ? 'صفحة ' + c : c;
+const catName = c => isNum(c) ? 'المزمور ' + c : c;
 function sizeTools(){
   const size = d => { S.size = Math.min(36, Math.max(16, S.size+d)); save(); document.documentElement.style.setProperty('--size', S.size+'px'); };
   $('tools').append(btn('أ+', ()=>size(2), ''), ' ', btn('أ−', ()=>size(-2), ''));
@@ -73,8 +73,8 @@ function sizeTools(){
 function numberPage(main, n){
   sizeTools();
   const list = all().filter(p=>p.cat===String(n));
-  if (!list.length) main.append(el('p',{},'لا توجد صلوات في هذه الصفحة بعد.'));
-  list.forEach(p=>main.append(el('h2',{},p.title), el('div',{className:'body'},p.body)));
+  if (!list.length) main.append(el('p',{},'لم يُضف هذا المزمور بعد.'));
+  list.forEach(p=>main.append(el('div',{className:'body'},p.body)));
   const nav = (text, m) => { const b = btn(text, ()=>go('c/'+m), 'btn alt'); b.disabled = m<1 || m>COUNT; if (b.disabled) b.style.opacity = .35; return b; };
   main.append(el('div',{className:'row'}, nav('السابق', n-1), nav('التالي', n+1)));
 }
@@ -99,23 +99,11 @@ function render(){
   } else if (page === 'admin') { title('الإدارة'); admin ? adminPage(main) : loginPage(main); }
   else if (page === 'edit') { if(!admin) return go('admin'); editPage(main, all().find(p=>p.id===arg), title); }
   else {
-    title('☦ كتاب المزامير الشريف');
-    const search = el('input',{type:'search',placeholder:'ابحث عن صلاة…'});
-    const out = el('div');
-    const plain = s => s.replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
-    const show = () => {
-      const q = plain(search.value.trim()); out.replaceChildren();
-      if (q) { const hits = all().filter(p=>plain(p.title+' '+p.body).includes(q)); out.append(...(hits.length?hits.map(item):[el('p',{},'لا توجد نتائج')])); return; }
-      const used = new Set(all().map(p=>p.cat));
-      const nums = el('div',{className:'nums'});
-      for (let n=1; n<=COUNT; n++) nums.append(btn(String(n), ()=>go('c/'+n), used.has(String(n)) ? 'num full' : 'num'));
-      out.append(nums, el('h2',{},'الأقسام'));
-      const g = el('div',{className:'grid'});
-      cats().filter(c=>!isNum(c)).forEach(c=>g.append(el('button',{className:'item tile',onclick:()=>go('c/'+encodeURIComponent(c))}, el('b',{},c), el('small',{},'عدد الصلوات: '+all().filter(p=>p.cat===c).length))));
-      out.append(g);
-    };
-    search.oninput = show; show();
-    main.append(search, out);
+    title('☦ الصلوات اليومية الأرثوذكسيّة');
+    const used = new Set(all().map(p=>p.cat));
+    const nums = el('div',{className:'nums'});
+    for (let n=1; n<=COUNT; n++) nums.append(btn(String(n), ()=>go('c/'+n), used.has(String(n)) ? 'num full' : 'num'));
+    main.append(nums);
   }
   window.scrollTo(0,0);
 }
@@ -156,7 +144,7 @@ function adminPage(main){
     } catch(e) { alert('ملف غير صالح'); }
   };
   main.append(
-    btn('+ إضافة صلاة', ()=>go('edit/new')),
+    btn('+ إضافة مزمور', ()=>go('edit/new')),
     btn('تصدير prayers.json', ()=>{ const a = el('a',{href:URL.createObjectURL(new Blob([exportText()],{type:'application/json'})),download:'prayers.json'}); document.body.append(a); a.click(); a.remove(); }, 'btn alt'),
     btn('استيراد ملف', ()=>file.click(), 'btn alt'), file,
     el('p',{}, el('small',{},'ما تضيفه يُحفظ على هذا الهاتف. لإيصاله إلى الجميع: صدّر الملف وارفعه إلى موقع التطبيق مكان القديم.')),
@@ -170,14 +158,15 @@ function adminPage(main){
 }
 
 function editPage(main, p, title){
-  title(p ? 'تعديل صلاة' : 'صلاة جديدة');
-  const t = el('input',{placeholder:'عنوان الصلاة',value:p?p.title:''});
-  const c = el('input',{placeholder:'رقم الصفحة (1–150) أو اسم القسم',value:p?p.cat:''});
+  title(p ? 'تعديل مزمور' : 'مزمور جديد');
+  const t = el('input',{placeholder:'العنوان (مثلاً: المزمور 1)',value:p?p.title:''});
+  const c = el('input',{placeholder:'رقم المزمور (1–150)',value:p?p.cat:''});
   c.setAttribute('list','cl');
   const list = el('datalist',{id:'cl'}, ...cats().map(x=>el('option',{value:x})));
-  const b = el('textarea',{rows:12,placeholder:'نص الصلاة',value:p?p.body:''});
+  const b = el('textarea',{rows:12,placeholder:'نص المزمور',value:p?p.body:''});
   main.append(t, c, list, b, btn('حفظ', ()=>{
     if(![t,c,b].every(x=>x.value.trim())) return alert('املأ كل الحقول');
+    if(!isNum(digits(c.value.trim()))) return alert('اكتب رقم المزمور من 1 إلى 150');
     const id = p ? p.id : 'u'+Date.now().toString(36);
     S.edits[id] = {id, title:t.value.trim(), cat:digits(c.value.trim()), body:b.value.trim()};
     if (save()) go('admin');
